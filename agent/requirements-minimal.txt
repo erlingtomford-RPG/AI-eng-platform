@@ -1,0 +1,5 @@
+openai
+requests
+mcp[cli]
+psycopg2-binary
+redis

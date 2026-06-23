@@ -1,0 +1,25 @@
+# Virtual environment
+venv-agent/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Node modules
+frontend/node_modules/
+
+# Docker data and models
+data/
+models/
+pip_cache/
+agent_wheels/
+
+# Environment secrets
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+Thumbs.db

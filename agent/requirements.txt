@@ -1,0 +1,7 @@
+openai
+requests
+mcp[cli]
+qdrant-client
+qdrant-client
+sentence-transformers
+qdrant-client
