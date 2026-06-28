@@ -44,7 +44,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: django_backend
-    command: python manage.py runserver 0.0.0.0:8000
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2
     volumes:
       - ./backend:/app
     ports:
@@ -74,6 +74,7 @@ services:
       - postgres
       - redis
     extra_hosts:
+      - "api.openrouter.ai:104.26.11.88"
       - "host.docker.internal:host-gateway"
 
   agent:
@@ -81,6 +82,9 @@ services:
       context: ./agent
       dockerfile: Dockerfile
     container_name: ai_agent
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
     
     command: python main.py
     volumes:
@@ -93,6 +97,7 @@ services:
       - mcp_server
       - backend
     extra_hosts:
+      - "api.openrouter.ai:104.26.11.88"
       - "host.docker.internal:host-gateway"
 
   frontend:

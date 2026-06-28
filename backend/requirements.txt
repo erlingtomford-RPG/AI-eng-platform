@@ -10,3 +10,5 @@ drf-spectacular>=0.26
 pytest-django>=4.5
 pytest>=7.4
 factory-boy>=3.3
+channels[daphne]
+gunicorn

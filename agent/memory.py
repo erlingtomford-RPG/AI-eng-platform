@@ -1,14 +1,7 @@
 import os
 import json
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
 
 MEMORY_FILE = "/app/memory.json"
-QDRANT_URL = os.environ.get("QDRANT_URL", "http://vector_db:6333")
-COLLECTION_NAME = "project_files"
-
-model = SentenceTransformer('all-MiniLM-L6-v2')
-qdrant = QdrantClient(url=QDRANT_URL)
 
 def load_memory():
     if os.path.exists(MEMORY_FILE):
@@ -36,8 +29,3 @@ def get_similar_fix(error_msg):
         if fix["error"] in error_msg:
             return fix["after"]
     return None
-
-def query_similar_code(query_text: str, top_k=3):
-    vec = model.encode(query_text).tolist()
-    results = qdrant.search(collection_name=COLLECTION_NAME, query_vector=vec, limit=top_k)
-    return [hit.payload["content"] for hit in results]

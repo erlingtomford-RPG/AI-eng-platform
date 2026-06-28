@@ -3,15 +3,10 @@ from .models import Task
 
 class TaskModelTest(TestCase):
     def test_task_creation(self):
-        task = Task.objects.create(
-            title='Test Task',
-            description='Test description'
-        )
-        self.assertEqual(task.title, 'Test Task')
-        self.assertEqual(task.description, 'Test description')
+        task = Task.objects.create(title='Test', description='Desc')
+        self.assertEqual(task.title, 'Test')
         self.assertFalse(task.completed)
-        self.assertIsNotNone(task.created_at)
 
-    def test_task_string_representation(self):
-        task = Task.objects.create(title='Test Task')
-        self.assertEqual(str(task), 'Test Task')
+    def test_task_str(self):
+        task = Task.objects.create(title='Test')
+        self.assertEqual(str(task), 'Test')

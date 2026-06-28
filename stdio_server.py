@@ -1,31 +1,61 @@
-import os, asyncio, subprocess
+import os
+import asyncio
+import subprocess
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool, TextContent, ServerCapabilities
 from mcp.server.models import InitializationOptions
-import psycopg2, redis, requests
+import psycopg2
+import redis
+import requests
 
 server = Server("ai-eng-mcp-stdio")
 
 @server.list_tools()
 async def handle_list_tools() -> list[Tool]:
     return [
-        Tool(name="fs_read", description="Read a file", inputSchema={"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}),
-        Tool(name="fs_write", description="Write content to a file", inputSchema={"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}),
-        Tool(name="terminal_exec", description="Execute a shell command", inputSchema={"type":"object","properties":{"command":{"type":"string"}},"required":["command"]}),
-        Tool(name="docker_ps", description="List running Docker containers", inputSchema={"type":"object","properties":{}}),
-        Tool(name="git_status", description="Show git status", inputSchema={"type":"object","properties":{"repo_path":{"type":"string","default":"/workspace"}}}),
-        Tool(name="postgres_query", description="Run a PostgreSQL query", inputSchema={"type":"object","properties":{"query":{"type":"string"},"dbname":{"type":"string","default":os.environ.get("POSTGRES_DB","ai_eng")},"user":{"type":"string","default":os.environ.get("POSTGRES_USER","ai_eng_user")},"password":{"type":"string","default":os.environ.get("POSTGRES_PASSWORD","secure_password")},"host":{"type":"string","default":os.environ.get("POSTGRES_HOST","postgres")},"port":{"type":"string","default":os.environ.get("POSTGRES_PORT","5432")}},"required":["query"]}),
-        Tool(name="redis_get", description="Get a Redis key", inputSchema={"type":"object","properties":{"key":{"type":"string"}},"required":["key"]}),
-        Tool(name="browser_navigate", description="Navigate to URL and return title", inputSchema={"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}),
-        Tool(name="browser_action", description="Navigate and execute JavaScript", inputSchema={"type":"object","properties":{"url":{"type":"string"},"script":{"type":"string"}},"required":["url","script"]}),
-        Tool(name="browser_click", description="Click element", inputSchema={"type":"object","properties":{"url":{"type":"string"},"selector":{"type":"string"}},"required":["url","selector"]}),
-        Tool(name="browser_fill", description="Fill input", inputSchema={"type":"object","properties":{"url":{"type":"string"},"selector":{"type":"string"},"text":{"type":"string"}},"required":["url","selector","text"]}),
-        Tool(name="browser_screenshot", description="Take screenshot", inputSchema={"type":"object","properties":{"url":{"type":"string"},"path":{"type":"string"}},"required":["url","path"]}),
-        Tool(name="django_test", description="Run Django tests inside the backend container", inputSchema={"type":"object","properties":{"path":{"type":"string","default":""},"args":{"type":"string","default":""}}}),
-        Tool(name="npm_test", description="Run npm test", inputSchema={"type":"object","properties":{"cwd":{"type":"string","default":"/workspace/frontend"},"args":{"type":"string","default":""}}}),
-        Tool(name="ml_train", description="Train ML model", inputSchema={"type":"object","properties":{"dataset_path":{"type":"string"}},"required":["dataset_path"]}),
-        Tool(name="ml_predict", description="Use trained model", inputSchema={"type":"object","properties":{"features":{"type":"array"}},"required":["features"]}),
+        Tool(name="fs_read", description="Read a file",
+             inputSchema={"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}),
+        Tool(name="fs_write", description="Write content to a file",
+             inputSchema={"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}),
+        Tool(name="terminal_exec", description="Execute a shell command",
+             inputSchema={"type":"object","properties":{"command":{"type":"string"}},"required":["command"]}),
+        Tool(name="docker_ps", description="List running Docker containers",
+             inputSchema={"type":"object","properties":{}}),
+        Tool(name="git_status", description="Show git status",
+             inputSchema={"type":"object","properties":{"repo_path":{"type":"string","default":"/workspace"}}}),
+        Tool(name="postgres_query", description="Run a PostgreSQL query",
+             inputSchema={"type":"object","properties":{
+                 "query":{"type":"string"},
+                 "dbname":{"type":"string","default":os.environ.get("POSTGRES_DB","ai_eng")},
+                 "user":{"type":"string","default":os.environ.get("POSTGRES_USER","ai_eng_user")},
+                 "password":{"type":"string","default":os.environ.get("POSTGRES_PASSWORD","secure_password")},
+                 "host":{"type":"string","default":os.environ.get("POSTGRES_HOST","postgres")},
+                 "port":{"type":"string","default":os.environ.get("POSTGRES_PORT","5432")}
+             },"required":["query"]}),
+        Tool(name="redis_get", description="Get a Redis key",
+             inputSchema={"type":"object","properties":{"key":{"type":"string"}},"required":["key"]}),
+        Tool(name="browser_navigate", description="Navigate to a URL and return page title",
+             inputSchema={"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}),
+        Tool(name="browser_action", description="Navigate to a URL and execute a JavaScript snippet",
+             inputSchema={"type":"object","properties":{"url":{"type":"string"},"script":{"type":"string"}},"required":["url","script"]}),
+        Tool(name="browser_screenshot", description="Take a screenshot of a webpage and save it to a file",
+             inputSchema={
+                 "type":"object",
+                 "properties":{
+                     "url":{"type":"string","description":"The URL to navigate to"},
+                     "path":{"type":"string","description":"File path where the screenshot will be saved"}
+                 },
+                 "required":["url","path"]
+             }),
+        Tool(name="django_test", description="Run Django tests",
+             inputSchema={"type":"object","properties":{"path":{"type":"string","default":""},"args":{"type":"string","default":""}}}),
+        Tool(name="npm_test", description="Run npm test",
+             inputSchema={"type":"object","properties":{"cwd":{"type":"string","default":"/workspace/frontend"},"args":{"type":"string","default":""}}}),
+        Tool(name="ml_train", description="Train an ML model on a CSV dataset",
+             inputSchema={"type":"object","properties":{"dataset_path":{"type":"string"}},"required":["dataset_path"]}),
+        Tool(name="ml_predict", description="Use the trained model to make predictions",
+             inputSchema={"type":"object","properties":{"features":{"type":"array"}},"required":["features"]}),
     ]
 
 @server.call_tool()
@@ -38,7 +68,8 @@ async def handle_call_tool(name: str, arguments: dict) -> list[TextContent]:
             f.write(arguments["content"])
         return [TextContent(type="text", text="File written.")]
     elif name == "terminal_exec":
-        proc = await asyncio.create_subprocess_shell(arguments["command"], stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        proc = await asyncio.create_subprocess_shell(arguments["command"],
+                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         stdout, stderr = await proc.communicate()
         return [TextContent(type="text", text=stdout.decode()+stderr.decode())]
     elif name == "docker_ps":
@@ -51,7 +82,13 @@ async def handle_call_tool(name: str, arguments: dict) -> list[TextContent]:
         stdout, stderr = await proc.communicate()
         return [TextContent(type="text", text=stdout.decode()+stderr.decode())]
     elif name == "postgres_query":
-        conn = psycopg2.connect(dbname=arguments.get("dbname", os.environ.get("POSTGRES_DB")), user=arguments.get("user", os.environ.get("POSTGRES_USER")), password=arguments.get("password", os.environ.get("POSTGRES_PASSWORD")), host=arguments.get("host", os.environ.get("POSTGRES_HOST")), port=arguments.get("port", os.environ.get("POSTGRES_PORT")))
+        conn = psycopg2.connect(
+            dbname=arguments.get("dbname", os.environ.get("POSTGRES_DB")),
+            user=arguments.get("user", os.environ.get("POSTGRES_USER")),
+            password=arguments.get("password", os.environ.get("POSTGRES_PASSWORD")),
+            host=arguments.get("host", os.environ.get("POSTGRES_HOST")),
+            port=arguments.get("port", os.environ.get("POSTGRES_PORT"))
+        )
         cur = conn.cursor()
         cur.execute(arguments["query"])
         try: rows = cur.fetchall()
@@ -80,35 +117,17 @@ async def handle_call_tool(name: str, arguments: dict) -> list[TextContent]:
             result = await page.evaluate(arguments["script"])
             await browser.close()
             return [TextContent(type="text", text=str(result))]
-    elif name == "browser_click":
-        from playwright.async_api import async_playwright
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            page = await browser.new_page()
-            await page.goto(arguments["url"], timeout=15000)
-            await page.click(arguments["selector"])
-            await browser.close()
-            return [TextContent(type="text", text=f"Clicked {arguments['selector']}")]
-    elif name == "browser_fill":
-        from playwright.async_api import async_playwright
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            page = await browser.new_page()
-            await page.goto(arguments["url"], timeout=15000)
-            await page.fill(arguments["selector"], arguments["text"])
-            await browser.close()
-            return [TextContent(type="text", text=f"Filled {arguments['selector']} with '{arguments['text']}'")]
     elif name == "browser_screenshot":
         from playwright.async_api import async_playwright
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
             page = await browser.new_page()
             await page.goto(arguments["url"], timeout=15000)
-            await page.screenshot(path=arguments["path"])
+            await page.screenshot(path=arguments["path"], full_page=True)
             await browser.close()
             return [TextContent(type="text", text=f"Screenshot saved to {arguments['path']}")]
     elif name == "django_test":
-        cmd = f"docker exec django_backend python manage.py test {arguments.get('path', '')} {arguments.get('args', '')}"
+        cmd = f"docker exec django_backend python manage.py test {arguments.get('path', )} {arguments.get('args', )}"
         proc = await asyncio.create_subprocess_shell(cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         stdout, stderr = await proc.communicate()
         return [TextContent(type="text", text=stdout.decode()+stderr.decode())]
@@ -128,7 +147,11 @@ async def handle_call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 async def main():
     async with stdio_server() as (read, write):
-        init_options = InitializationOptions(server_name="ai-eng-mcp-stdio", server_version="0.1.0", capabilities=ServerCapabilities())
+        init_options = InitializationOptions(
+            server_name="ai-eng-mcp-stdio",
+            server_version="0.1.0",
+            capabilities=ServerCapabilities()
+        )
         await server.run(read, write, init_options)
 
 if __name__ == "__main__":
